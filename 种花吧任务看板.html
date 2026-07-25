@@ -1,0 +1,649 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+    <title>任务管理看板 · 原画分类</title>
+    <!-- SheetJS & ECharts CDN -->
+    <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/echarts@5.5.0/dist/echarts.min.js"></script>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+        body {
+            font-family: 'Segoe UI', Roboto, system-ui, -apple-system, sans-serif;
+            background: #eef2f7;
+            padding: 24px 20px 40px;
+            color: #1e2a3a;
+        }
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+        .upload-card {
+            background: #ffffff;
+            border-radius: 28px;
+            padding: 28px 28px;
+            margin-bottom: 32px;
+            box-shadow: 0 6px 18px rgba(30, 50, 80, 0.06);
+            border: 1px solid #d8e0ea;
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 20px 30px;
+        }
+        .upload-card h2 {
+            font-weight: 500;
+            font-size: 1.5rem;
+            letter-spacing: 0.3px;
+            color: #1f3a57;
+            margin-right: 8px;
+        }
+        .upload-card label {
+            background: #dce6f0;
+            padding: 10px 24px;
+            border-radius: 60px;
+            font-weight: 500;
+            color: #1a2b3e;
+            cursor: pointer;
+            transition: 0.2s;
+            border: 1px solid #bccbdb;
+            font-size: 0.95rem;
+        }
+        .upload-card label:hover {
+            background: #cbd8e8;
+            border-color: #9db1c9;
+        }
+        .upload-card input[type="file"] {
+            display: none;
+        }
+        .file-name {
+            color: #2f4a6b;
+            font-size: 0.95rem;
+            background: #e8eef5;
+            padding: 6px 18px;
+            border-radius: 40px;
+            max-width: 260px;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        .badge-msg {
+            color: #3d6184;
+            font-size: 0.9rem;
+            margin-left: auto;
+        }
+
+        .kpi-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+            gap: 16px;
+            margin-bottom: 32px;
+        }
+        .kpi-item {
+            background: #ffffff;
+            border-radius: 24px;
+            padding: 20px 12px 16px;
+            text-align: center;
+            box-shadow: 0 4px 12px rgba(30, 50, 80, 0.04);
+            border: 1px solid #dce4ee;
+        }
+        .kpi-number {
+            font-size: 2.4rem;
+            font-weight: 500;
+            line-height: 1.2;
+            color: #1a2f47;
+            letter-spacing: 0.5px;
+        }
+        .kpi-label {
+            font-size: 0.85rem;
+            color: #4a6785;
+            margin-top: 6px;
+            letter-spacing: 0.5px;
+        }
+
+        .section-card {
+            background: #ffffff;
+            border-radius: 28px;
+            padding: 24px 20px 28px;
+            margin-bottom: 36px;
+            border: 1px solid #dce4ee;
+            box-shadow: 0 6px 14px rgba(30, 50, 80, 0.04);
+        }
+        .section-title {
+            font-weight: 500;
+            font-size: 1.3rem;
+            color: #1f3a57;
+            margin-bottom: 18px;
+            letter-spacing: 0.3px;
+            padding-left: 4px;
+        }
+        .table-wrap {
+            overflow-x: auto;
+            border-radius: 16px;
+            border: 1px solid #d8e2ec;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.95rem;
+            background: white;
+        }
+        th {
+            background: #d4dfeb;
+            color: #1a2b3e;
+            font-weight: 500;
+            padding: 14px 12px;
+            text-align: center;
+            border-bottom: 1px solid #c0cedc;
+        }
+        td {
+            padding: 12px 10px;
+            text-align: center;
+            border-bottom: 1px solid #e4ebf3;
+        }
+        tr:nth-child(even) td {
+            background-color: #f4f8fd;
+        }
+        tr:last-child td {
+            border-bottom: none;
+        }
+        .total-row td {
+            background: #dce4ef !important;
+            font-weight: 500;
+            border-top: 2px solid #b8c8da;
+        }
+
+        .progress-wrap {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            justify-content: center;
+        }
+        .progress-track {
+            width: 120px;
+            height: 12px;
+            background: #e4ebf3;
+            border-radius: 20px;
+            overflow: hidden;
+            display: inline-block;
+            flex-shrink: 0;
+        }
+        .progress-fill {
+            height: 100%;
+            border-radius: 20px;
+            transition: width 0.4s ease;
+            display: block;
+        }
+        .progress-label {
+            font-weight: 500;
+            min-width: 44px;
+            font-size: 0.85rem;
+            color: #1f3a57;
+        }
+        .bg-green { background: #7dab7a; }
+        .bg-yellow { background: #c9b37a; }
+        .bg-red { background: #c9807a; }
+
+        .chart-grid-4 {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+            margin: 20px 0 16px;
+        }
+        .chart-box {
+            background: #ffffff;
+            border-radius: 24px;
+            padding: 12px 8px 6px;
+            border: 1px solid #dce4ee;
+            box-shadow: 0 4px 10px rgba(30, 50, 80, 0.02);
+            height: 270px;
+        }
+        .chart-box-title {
+            text-align: center;
+            font-weight: 450;
+            color: #1f3a57;
+            font-size: 0.95rem;
+            margin-bottom: 2px;
+            letter-spacing: 0.4px;
+        }
+        .chart-container {
+            width: 100%;
+            height: 220px;
+        }
+
+        .chart-wide {
+            background: #ffffff;
+            border-radius: 24px;
+            padding: 14px 12px 10px;
+            margin: 20px 0 28px;
+            border: 1px solid #dce4ee;
+            height: 340px;
+        }
+        .chart-wide .chart-container {
+            height: 290px;
+        }
+
+        .no-data {
+            color: #5a7b9c;
+            text-align: center;
+            padding: 16px 0;
+            font-style: italic;
+        }
+
+        @media (max-width: 700px) {
+            .chart-grid-4 {
+                grid-template-columns: 1fr 1fr;
+            }
+            .kpi-grid {
+                grid-template-columns: repeat(3, 1fr);
+            }
+            .upload-card {
+                flex-direction: column;
+                align-items: stretch;
+            }
+        }
+        @media (max-width: 480px) {
+            .chart-grid-4 {
+                grid-template-columns: 1fr;
+            }
+            .kpi-grid {
+                grid-template-columns: repeat(2, 1fr);
+            }
+        }
+    </style>
+</head>
+<body>
+<div class="container">
+    <div class="upload-card">
+        <h2>📋 任务看板</h2>
+        <label for="excelUpload">📤 上传 Excel</label>
+        <input type="file" id="excelUpload" accept=".xlsx,.xls">
+        <span class="file-name" id="fileName">未选择文件</span>
+        <span class="badge-msg" id="uploadStatus">⚡ 自动渲染</span>
+    </div>
+
+    <div class="kpi-grid" id="kpiGrid">
+        <div class="kpi-item"><div class="kpi-number" id="kpiTotal">0</div><div class="kpi-label">总任务数</div></div>
+        <div class="kpi-item"><div class="kpi-number" id="kpiDone">0</div><div class="kpi-label">已完成</div></div>
+        <div class="kpi-item"><div class="kpi-number" id="kpiRate">0%</div><div class="kpi-label">完成率</div></div>
+        <div class="kpi-item"><div class="kpi-number" id="kpiOngoing">0</div><div class="kpi-label">进行中</div></div>
+        <div class="kpi-item"><div class="kpi-number" id="kpiNotstart">0</div><div class="kpi-label">未开始</div></div>
+    </div>
+
+    <div class="section-card" id="categorySection">
+        <div class="section-title">📊 分类统计看板（原画）</div>
+        <div id="categoryTableWrap"><div class="no-data">上传Excel后显示分类数据</div></div>
+    </div>
+
+    <div class="section-card">
+        <div class="section-title">🧩 任务状态环形图</div>
+        <div class="chart-grid-4" id="ringGrid">
+            <div class="chart-box"><div class="chart-box-title">总任务</div><div class="chart-container" id="ringAll"></div></div>
+            <div class="chart-box"><div class="chart-box-title">常规Q版</div><div class="chart-container" id="ringQ"></div></div>
+            <div class="chart-box"><div class="chart-box-title">动作任务</div><div class="chart-container" id="ringAction"></div></div>
+            <div class="chart-box"><div class="chart-box-title">特效任务</div><div class="chart-container" id="ringEffect"></div></div>
+        </div>
+    </div>
+
+    <div class="section-card">
+        <div class="section-title">📊 组别堆积条形图</div>
+        <div class="chart-wide"><div class="chart-container" id="stackedBar"></div></div>
+    </div>
+
+    <div class="section-card">
+        <div class="section-title">📊 组别完成状态柱状图</div>
+        <div class="chart-wide"><div class="chart-container" id="groupedBar"></div></div>
+    </div>
+</div>
+
+<script>
+    (function() {
+        const COLORS = {
+            done: '#A8C4A0',
+            notstart: '#9BB0C2',
+            ongoing: '#D4B8A7'
+        };
+        const COLOR_LIST = [COLORS.done, COLORS.notstart, COLORS.ongoing];
+
+        // 自定义分类排序顺序
+        const CATEGORY_ORDER = [
+            '场景',
+            'NPC角色',
+            '1星时装',
+            '2星时装',
+            '3星时装',
+            '4星时装',
+            '5星时装',
+            '1星花朵',
+            '2星花朵',
+            '3星花朵',
+            '4星花朵',
+            '5星花朵',
+            '其他时装'
+        ];
+
+        const fileInput = document.getElementById('excelUpload');
+        const fileName = document.getElementById('fileName');
+        const statusMsg = document.getElementById('uploadStatus');
+
+        const kpiTotal = document.getElementById('kpiTotal');
+        const kpiDone = document.getElementById('kpiDone');
+        const kpiRate = document.getElementById('kpiRate');
+        const kpiOngoing = document.getElementById('kpiOngoing');
+        const kpiNotstart = document.getElementById('kpiNotstart');
+
+        const categoryWrap = document.getElementById('categoryTableWrap');
+
+        let chartRingAll, chartRingQ, chartRingAction, chartRingEffect, chartStacked, chartGrouped;
+
+        function initCharts() {
+            chartRingAll = echarts.init(document.getElementById('ringAll'));
+            chartRingQ = echarts.init(document.getElementById('ringQ'));
+            chartRingAction = echarts.init(document.getElementById('ringAction'));
+            chartRingEffect = echarts.init(document.getElementById('ringEffect'));
+            chartStacked = echarts.init(document.getElementById('stackedBar'));
+            chartGrouped = echarts.init(document.getElementById('groupedBar'));
+            window.addEventListener('resize', () => {
+                [chartRingAll, chartRingQ, chartRingAction, chartRingEffect, chartStacked, chartGrouped].forEach(c => c && c.resize());
+            });
+        }
+
+        function processExcel(data) {
+            if (!data || data.length < 2) {
+                statusMsg.textContent = '⚠️ 数据为空或格式错误';
+                return;
+            }
+
+            const header = data[0];
+            const colMap = {};
+            header.forEach((h, idx) => {
+                const clean = String(h).trim();
+                if (clean.includes('任务名称')) colMap.name = idx;
+                else if (clean.includes('需求提出时间')) colMap.demandTime = idx;
+                else if (clean.includes('需求节点')) colMap.demandNode = idx;
+                else if (clean.includes('组别')) colMap.group = idx;
+                else if (clean.includes('项目名称')) colMap.project = idx;
+                else if (clean.includes('开始时间')) colMap.start = idx;
+                else if (clean.includes('完成时间')) colMap.finish = idx;
+                else if (clean.includes('节点') && !clean.includes('需求节点')) colMap.node = idx;
+                else if (clean.includes('进度')) colMap.progress = idx;
+                else if (clean.includes('状态')) colMap.status = idx;
+            });
+
+            if (colMap.name === undefined || colMap.group === undefined || colMap.status === undefined) {
+                statusMsg.textContent = '❌ 缺少必要列: 任务名称/组别/状态';
+                return;
+            }
+
+            const rows = [];
+            for (let i = 1; i < data.length; i++) {
+                const row = data[i];
+                if (!row || row.length === 0) continue;
+                const name = String(row[colMap.name] || '').trim();
+                if (!name) continue;
+                const group = String(row[colMap.group] || '').trim();
+                const statusRaw = String(row[colMap.status] || '').trim();
+                let progress = parseFloat(row[colMap.progress]);
+                const demandTimeRaw = row[colMap.demandTime] ? String(row[colMap.demandTime]).trim() : '';
+
+                if (isNaN(progress) || progress === '') {
+                    if (statusRaw === '已完成') progress = 1;
+                    else if (statusRaw === '未开始') progress = 0;
+                    else if (statusRaw === '进行中') progress = 0.5;
+                    else progress = 0;
+                }
+                let status = statusRaw;
+                if (status === '已完成' || progress === 1) status = '已完成';
+                else if (status === '未开始' || progress === 0) status = '未开始';
+                else if (status === '进行中' || (progress > 0 && progress < 1)) status = '进行中';
+                else status = '未开始';
+
+                let month = null;
+                if (demandTimeRaw) {
+                    const m = demandTimeRaw.match(/(\d{1,2})[-\/](\d{1,2})/);
+                    if (m) {
+                        const mm = parseInt(m[1], 10);
+                        if (mm >= 1 && mm <= 12) month = mm;
+                    }
+                }
+
+                rows.push({ name, group, status, progress, demandTimeRaw, month });
+            }
+
+            if (rows.length === 0) {
+                statusMsg.textContent = '⚠️ 未解析到有效任务';
+                return;
+            }
+
+            // KPI
+            const total = rows.length;
+            const done = rows.filter(r => r.status === '已完成').length;
+            const ongoing = rows.filter(r => r.status === '进行中').length;
+            const notstart = rows.filter(r => r.status === '未开始').length;
+            const rate = total ? Math.round((done / total) * 100) : 0;
+
+            kpiTotal.textContent = total;
+            kpiDone.textContent = done;
+            kpiRate.textContent = rate + '%';
+            kpiOngoing.textContent = ongoing;
+            kpiNotstart.textContent = notstart;
+
+            // 分类统计 (只统计 常规Q版 / 场景)
+            const filtered = rows.filter(r => r.group === '常规Q版' || r.group === '场景');
+
+            const categoryMap = new Map();
+            filtered.forEach(r => {
+                let category = '';
+                const name = r.name;
+                const group = r.group;
+                if (group === '场景') category = '场景';
+                else if (name.includes('NPC')) category = 'NPC角色';
+                else if (name.includes('1星时装') || (name.includes('1星') && !name.includes('花朵') && !name.includes('花'))) category = '1星时装';
+                else if (name.includes('2星时装') || (name.includes('2星') && !name.includes('花朵') && !name.includes('花'))) category = '2星时装';
+                else if (name.includes('3星时装') || (name.includes('3星') && !name.includes('花朵') && !name.includes('花'))) category = '3星时装';
+                else if (name.includes('4星时装') || (name.includes('4星') && !name.includes('花朵') && !name.includes('花'))) category = '4星时装';
+                else if (name.includes('5星时装') || (name.includes('5星') && !name.includes('花朵') && !name.includes('花'))) category = '5星时装';
+                else if (name.includes('1星花朵') || name.includes('1星花')) category = '1星花朵';
+                else if (name.includes('2星花朵') || name.includes('2星花')) category = '2星花朵';
+                else if (name.includes('3星花朵') || name.includes('3星花')) category = '3星花朵';
+                else if (name.includes('4星花朵') || name.includes('4星花')) category = '4星花朵';
+                else if (name.includes('5星花朵') || name.includes('5星花')) category = '5星花朵';
+                else category = '其他时装';
+
+                if (!categoryMap.has(category)) {
+                    categoryMap.set(category, { total: 0, done: 0, notstart: 0, ongoing: 0 });
+                }
+                const rec = categoryMap.get(category);
+                rec.total += 1;
+                if (r.status === '已完成') rec.done += 1;
+                else if (r.status === '未开始') rec.notstart += 1;
+                else if (r.status === '进行中') rec.ongoing += 1;
+            });
+
+            // 按自定义顺序排序分类
+            const sortedCategories = CATEGORY_ORDER.filter(k => categoryMap.has(k) && categoryMap.get(k).total > 0);
+            // 如果有其他分类不在预定义顺序中，追加到末尾
+            const extraCategories = Array.from(categoryMap.keys())
+                .filter(k => !CATEGORY_ORDER.includes(k) && categoryMap.get(k).total > 0)
+                .sort();
+            sortedCategories.push(...extraCategories);
+
+            let catTotal = 0, catDone = 0, catNotstart = 0, catOngoing = 0;
+            sortedCategories.forEach(k => {
+                const v = categoryMap.get(k);
+                catTotal += v.total;
+                catDone += v.done;
+                catNotstart += v.notstart;
+                catOngoing += v.ongoing;
+            });
+
+            // 构建表格 (进度条)
+            let html = `<div class="table-wrap"><table>
+                <thead><tr><th>分类</th><th>总任务数</th><th>已完成</th><th>未开始</th><th>完成率</th></tr></thead><tbody>`;
+            sortedCategories.forEach(k => {
+                const v = categoryMap.get(k);
+                const rateCat = v.total ? Math.round((v.done / v.total) * 100) : 0;
+                let cls = 'bg-red';
+                if (rateCat >= 80) cls = 'bg-green';
+                else if (rateCat >= 60) cls = 'bg-yellow';
+                html += `<tr><td>${k}</td><td>${v.total}</td><td>${v.done}</td><td>${v.notstart}</td>
+                    <td><div class="progress-wrap"><span class="progress-track"><span class="progress-fill ${cls}" style="width:${Math.max(rateCat, 2)}%;"></span></span><span class="progress-label">${rateCat}%</span></div></td></tr>`;
+            });
+            const totalRate = catTotal ? Math.round((catDone / catTotal) * 100) : 0;
+            let totalCls = 'bg-red';
+            if (totalRate >= 80) totalCls = 'bg-green';
+            else if (totalRate >= 60) totalCls = 'bg-yellow';
+            html += `<tr class="total-row"><td><strong>全部任务合计</strong></td><td>${catTotal}</td><td>${catDone}</td><td>${catNotstart}</td>
+                <td><div class="progress-wrap"><span class="progress-track"><span class="progress-fill ${totalCls}" style="width:${Math.max(totalRate, 2)}%;"></span></span><span class="progress-label">${totalRate}%</span></div></td></tr>`;
+            html += `</tbody></table></div>`;
+            categoryWrap.innerHTML = html;
+
+            renderCharts(rows, filtered);
+            statusMsg.textContent = '✅ 渲染完成 · ' + rows.length + ' 条任务';
+            fileName.textContent = fileInput.files[0] ? fileInput.files[0].name : '已解析';
+        }
+
+        function renderCharts(allRows, filteredRows) {
+            function buildPieData(rows) {
+                const done = rows.filter(r => r.status === '已完成').length;
+                const notstart = rows.filter(r => r.status === '未开始').length;
+                const ongoing = rows.filter(r => r.status === '进行中').length;
+                const total = rows.length;
+                if (total === 0) {
+                    return { data: [{ value: 1, name: '暂无数据', itemStyle: { color: '#d0dce8' } }], hasData: false };
+                }
+                return {
+                    data: [
+                        { value: done, name: '已完成' },
+                        { value: notstart, name: '未开始' },
+                        { value: ongoing, name: '进行中' }
+                    ],
+                    hasData: true
+                };
+            }
+
+            function renderRing(chart, rows) {
+                const { data, hasData } = buildPieData(rows);
+                const option = {
+                    tooltip: { trigger: 'item' },
+                    legend: { show: false },
+                    series: [{
+                        type: 'pie',
+                        radius: ['45%', '70%'],
+                        avoidLabelOverlap: false,
+                        itemStyle: {
+                            borderRadius: 6,
+                            borderColor: '#ffffff',
+                            borderWidth: 2
+                        },
+                        label: { show: true, position: 'outside', formatter: '{b}\n{d}%', fontSize: 10, color: '#1f3a57' },
+                        emphasis: { scale: false },
+                        data: data,
+                        color: hasData ? COLOR_LIST : ['#d0dce8']
+                    }]
+                };
+                chart.setOption(option, true);
+                chart.resize();
+            }
+
+            const qRows = allRows.filter(r => r.group === '常规Q版');
+            const actionRows = allRows.filter(r => r.group === '动作');
+            const effectRows = allRows.filter(r => r.group === '特效');
+
+            renderRing(chartRingAll, allRows);
+            renderRing(chartRingQ, qRows);
+            renderRing(chartRingAction, actionRows);
+            renderRing(chartRingEffect, effectRows);
+
+            // 堆积条形图
+            const groups = [...new Set(allRows.map(r => r.group).filter(g => g !== ''))];
+            const groupMap = new Map();
+            groups.forEach(g => groupMap.set(g, { done: 0, notstart: 0, ongoing: 0 }));
+            allRows.forEach(r => {
+                const g = r.group;
+                if (g && groupMap.has(g)) {
+                    const rec = groupMap.get(g);
+                    if (r.status === '已完成') rec.done += 1;
+                    else if (r.status === '未开始') rec.notstart += 1;
+                    else if (r.status === '进行中') rec.ongoing += 1;
+                }
+            });
+            const sortedGroups = groups.slice().sort();
+            const doneData = sortedGroups.map(g => groupMap.get(g).done);
+            const notstartData = sortedGroups.map(g => groupMap.get(g).notstart);
+            const ongoingData = sortedGroups.map(g => groupMap.get(g).ongoing);
+
+            const stackedOption = {
+                tooltip: { trigger: 'axis', axisPointer: { type: 'shadow' } },
+                legend: { data: ['已完成', '未开始', '进行中'], bottom: 0, icon: 'circle', itemWidth: 10 },
+                grid: { left: '6%', right: '4%', top: '6%', bottom: '18%', containLabel: true },
+                xAxis: { type: 'category', data: sortedGroups, axisLabel: { fontWeight: 400, color: '#1f3a57' } },
+                yAxis: { type: 'value', name: '任务数量', nameTextStyle: { color: '#4a6785' } },
+                series: [
+                    { name: '已完成', type: 'bar', stack: 'total', data: doneData, color: COLORS.done, barWidth: 22 },
+                    { name: '未开始', type: 'bar', stack: 'total', data: notstartData, color: COLORS.notstart, barWidth: 22 },
+                    { name: '进行中', type: 'bar', stack: 'total', data: ongoingData, color: COLORS.ongoing, barWidth: 22 }
+                ]
+            };
+            chartStacked.setOption(stackedOption, true);
+            chartStacked.resize();
+
+            // 分组柱状图
+            const barOption = {
+                tooltip: { trigger: 'axis', axisPointer: { type: 'shadow' } },
+                legend: { data: ['已完成', '未开始', '进行中'], bottom: 0, icon: 'circle', itemWidth: 10 },
+                grid: { left: '8%', right: '4%', top: '8%', bottom: '18%', containLabel: true },
+                xAxis: { type: 'category', data: sortedGroups, axisLabel: { fontWeight: 400, color: '#1f3a57' } },
+                yAxis: { type: 'value', name: '任务数量', nameTextStyle: { color: '#4a6785' } },
+                series: [
+                    { name: '已完成', type: 'bar', data: doneData, color: COLORS.done, barWidth: 16 },
+                    { name: '未开始', type: 'bar', data: notstartData, color: COLORS.notstart, barWidth: 16 },
+                    { name: '进行中', type: 'bar', data: ongoingData, color: COLORS.ongoing, barWidth: 16 }
+                ]
+            };
+            chartGrouped.setOption(barOption, true);
+            chartGrouped.resize();
+        }
+
+        function handleFile(file) {
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                try {
+                    const data = new Uint8Array(e.target.result);
+                    const workbook = XLSX.read(data, { type: 'array' });
+                    const firstSheet = workbook.Sheets[workbook.SheetNames[0]];
+                    const json = XLSX.utils.sheet_to_json(firstSheet, { header: 1, defval: '' });
+                    processExcel(json);
+                } catch (err) {
+                    statusMsg.textContent = '❌ 解析失败: ' + err.message;
+                }
+            };
+            reader.readAsArrayBuffer(file);
+        }
+
+        fileInput.addEventListener('change', function(e) {
+            const file = e.target.files[0];
+            if (!file) return;
+            fileName.textContent = file.name;
+            handleFile(file);
+        });
+
+        initCharts();
+        // 空状态
+        const emptyRows = [];
+        [chartRingAll, chartRingQ, chartRingAction, chartRingEffect].forEach(c => {
+            c.setOption({
+                series: [{ data: [{ value: 1, name: '暂无数据', itemStyle: { color: '#d0dce8' } }], label: { formatter: '暂无数据' } }]
+            });
+        });
+        chartStacked.setOption({ xAxis: { data: [] }, series: [{ data: [] }, { data: [] }, { data: [] }] });
+        chartGrouped.setOption({ xAxis: { data: [] }, series: [{ data: [] }, { data: [] }, { data: [] }] });
+        statusMsg.textContent = '📂 请上传 Excel';
+    })();
+</script>
+</body>
+</html>
