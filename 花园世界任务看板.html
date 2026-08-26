@@ -1,0 +1,961 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>花园世界 · 分类统计看板</title>
+    <script src="https://cdn.sheetjs.com/xlsx-0.20.1/package/dist/xlsx.full.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            background: #ffffff;
+            font-family: 'Segoe UI', Roboto, system-ui, sans-serif;
+            padding: 24px;
+            color: #2c3e50;
+        }
+        .dashboard {
+            max-width: 1440px;
+            margin: 0 auto;
+            background: #ffffff;
+            border-radius: 32px;
+            padding: 28px 32px 40px;
+            box-shadow: 0 4px 24px rgba(44, 62, 80, 0.06);
+            border: 1px solid #e8eef3;
+        }
+        .header-area {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 16px;
+            gap: 16px;
+        }
+        .header-area h1 {
+            font-weight: 500;
+            font-size: 26px;
+            letter-spacing: 0.5px;
+            color: #1a3a4a;
+        }
+        .upload-wrapper {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            flex-wrap: wrap;
+        }
+        .upload-btn {
+            background: #eaf1f8;
+            border: 1px solid #d6e3ee;
+            padding: 10px 22px;
+            border-radius: 60px;
+            font-weight: 500;
+            font-size: 15px;
+            color: #1a3a4a;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            transition: 0.2s;
+        }
+        .upload-btn:hover { background: #d6e3ee; }
+        .file-name {
+            font-size: 14px;
+            color: #5a7a8a;
+            max-width: 180px;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+        .toast-msg {
+            background: #eaf1f8;
+            padding: 6px 18px;
+            border-radius: 40px;
+            font-size: 14px;
+            color: #1a4a5a;
+            display: inline-block;
+            border: 1px solid #d6e3ee;
+        }
+        .filter-bar {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 8px 10px;
+            margin: 10px 0 18px 0;
+            padding: 8px 14px;
+            background: #f5f8fa;
+            border-radius: 60px;
+            border: 1px solid #e8eef3;
+        }
+        .filter-bar .label {
+            font-size: 14px;
+            color: #3a5a6a;
+            margin-right: 4px;
+        }
+        .month-btn {
+            background: transparent;
+            border: 1px solid #d6e3ee;
+            border-radius: 40px;
+            padding: 4px 14px;
+            font-size: 13px;
+            cursor: pointer;
+            transition: 0.15s;
+            color: #2c4a5a;
+            background: #ffffff;
+        }
+        .month-btn.active {
+            background: #8bb5d4;
+            border-color: #5a8aac;
+            color: #ffffff;
+            font-weight: 500;
+        }
+        .month-btn:hover { background: #eaf1f8; }
+        .clear-filter-btn {
+            background: #eaf1f8;
+            border: 1px solid #d6e3ee;
+            border-radius: 40px;
+            padding: 4px 18px;
+            font-size: 13px;
+            cursor: pointer;
+            color: #2a4a5a;
+            margin-left: 4px;
+        }
+        .clear-filter-btn:hover { background: #d6e3ee; }
+        .empty-state {
+            text-align: center;
+            padding: 80px 20px;
+            color: #6a8a9a;
+        }
+        .empty-state .icon-big { font-size: 48px; display: block; margin-bottom: 12px; }
+        .kpi-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+            gap: 16px;
+            margin-bottom: 22px;
+        }
+        .kpi-card {
+            background: #f7fafc;
+            border-radius: 24px;
+            padding: 18px 12px 14px;
+            text-align: center;
+            border: 1px solid #e8eef3;
+        }
+        .kpi-card .num { font-size: 32px; font-weight: 500; color: #1a3a4a; line-height: 1.2; }
+        .kpi-card .label { font-size: 14px; color: #5a7a8a; letter-spacing: 0.3px; }
+        .section-title {
+            font-size: 18px;
+            font-weight: 500;
+            margin: 24px 0 12px 0;
+            color: #1a3a4a;
+        }
+        .table-wrap {
+            overflow-x: auto;
+            border-radius: 20px;
+            background: #ffffff;
+            padding: 4px 0;
+            border: 1px solid #e8eef3;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 14px;
+        }
+        th {
+            text-align: left;
+            padding: 14px 12px;
+            background: #f0f5fa;
+            color: #1a3a4a;
+            font-weight: 500;
+        }
+        td {
+            padding: 12px;
+            border-bottom: 1px solid #eef3f8;
+        }
+        tr:last-child td { border-bottom: none; }
+        .green-100 {
+            background-color: #e4f0ea;
+            border-radius: 40px;
+            padding: 2px 12px;
+            display: inline-block;
+            color: #1a6a4a;
+            font-weight: 500;
+        }
+        .clickable-category {
+            color: #2a6a8a;
+            font-weight: 500;
+            cursor: pointer;
+            text-decoration: underline dotted #8ab0c8;
+            transition: 0.15s;
+        }
+        .clickable-category:hover {
+            color: #1a4a6a;
+            background: #eaf1f8;
+            padding: 0 4px;
+            border-radius: 12px;
+        }
+        .status-done { color: #2a7a5a; font-weight: 500; }
+        .status-doing { color: #8a9a7a; font-weight: 500; }
+        .status-notstart { color: #c4a0a0; font-weight: 500; }
+        .chart-row {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 20px;
+            margin: 20px 0 28px;
+        }
+        .chart-box {
+            background: #ffffff;
+            border-radius: 24px;
+            padding: 14px 8px 12px;
+            text-align: center;
+            border: 1px solid #e8eef3;
+        }
+        .chart-box canvas {
+            max-height: 140px;
+            max-width: 100%;
+            margin: 0 auto;
+        }
+        .chart-box .chart-label {
+            font-size: 13px;
+            color: #4a6a7a;
+            margin-top: 6px;
+        }
+        .bar-container {
+            background: #ffffff;
+            border-radius: 24px;
+            padding: 18px 12px 8px;
+            margin-top: 12px;
+            border: 1px solid #e8eef3;
+        }
+        .modal-overlay {
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(26, 50, 70, 0.45);
+            backdrop-filter: blur(4px);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 1000;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.2s ease;
+        }
+        .modal-overlay.active {
+            opacity: 1;
+            pointer-events: auto;
+        }
+        .modal-card {
+            background: #ffffff;
+            max-width: 700px;
+            width: 94%;
+            border-radius: 36px;
+            padding: 28px 32px 32px;
+            box-shadow: 0 30px 60px rgba(26, 50, 70, 0.2);
+            max-height: 80vh;
+            overflow-y: auto;
+            position: relative;
+            border: 1px solid #e8eef3;
+        }
+        .modal-close {
+            position: sticky;
+            top: 0;
+            float: right;
+            background: none;
+            border: none;
+            font-size: 28px;
+            cursor: pointer;
+            color: #5a7a8a;
+            padding: 0 6px;
+        }
+        .modal-title {
+            font-size: 22px;
+            font-weight: 500;
+            margin-bottom: 6px;
+            color: #1a3a4a;
+        }
+        .modal-kpi {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 14px 22px;
+            background: #f0f5fa;
+            padding: 14px 20px;
+            border-radius: 40px;
+            margin: 12px 0 18px;
+            font-size: 14px;
+        }
+        .modal-kpi span { color: #1a3a4a; }
+        .modal-table {
+            width: 100%;
+            font-size: 13px;
+            border-collapse: collapse;
+        }
+        .modal-table th {
+            background: #f0f5fa;
+            padding: 10px 8px;
+            color: #1a3a4a;
+        }
+        .modal-table td {
+            padding: 10px 8px;
+            border-bottom: 1px solid #eef3f8;
+        }
+        .overdue {
+            color: #d9534f !important;
+            font-weight: 700;
+        }
+        @media (max-width: 800px) {
+            .chart-row { grid-template-columns: repeat(2, 1fr); }
+        }
+        @media (max-width: 500px) {
+            .dashboard { padding: 18px 14px; }
+            .kpi-grid { grid-template-columns: repeat(3, 1fr); }
+            .chart-row { grid-template-columns: 1fr; }
+            .filter-bar { border-radius: 28px; padding: 8px 12px; }
+        }
+        .hidden { display: none; }
+        .mt-2 { margin-top: 8px; }
+        .text-muted { color: #6a8a9a; }
+    </style>
+</head>
+<body>
+<div class="dashboard">
+    <div class="header-area">
+        <h1>🌊 花园世界 · 看板</h1>
+        <div class="upload-wrapper">
+            <span class="file-name" id="fileNameDisplay">未上传文件</span>
+            <button class="upload-btn" id="uploadBtn">📤 上传数据</button>
+            <input type="file" id="fileInput" accept=".xlsx,.xls,.csv" style="display:none">
+            <span id="toastMessage" class="toast-msg">请上传 Excel / CSV</span>
+        </div>
+    </div>
+
+    <div class="filter-bar" id="filterBar">
+        <span class="label">📅 月份筛选：</span>
+        <div id="monthButtons" style="display:flex; flex-wrap:wrap; gap:6px;"></div>
+        <button class="clear-filter-btn" id="clearFilterBtn">✕ 清除</button>
+    </div>
+
+    <div id="dashboardContent">
+        <div id="emptyState" class="empty-state">
+            <span class="icon-big">📂</span>
+            <p>请点击「上传数据」按钮，导入项目文件</p>
+            <p style="font-size:14px; color:#6a8a9a;">支持 .xlsx .xls .csv （自动匹配项目名称包含"花园世界"）</p>
+        </div>
+
+        <div id="dataView" class="hidden">
+            <div class="kpi-grid" id="kpiContainer"></div>
+            <div class="section-title">📋 分类统计 (常规Q版 + 场景)</div>
+            <div class="table-wrap" id="categoryTableWrap"></div>
+            <div class="section-title" style="margin-top: 30px;">📊 状态占比</div>
+            <div class="chart-row" id="donutRow"></div>
+            <div class="section-title">📊 各组件别进度</div>
+            <div class="bar-container" id="barContainer"><canvas id="barChart"></canvas></div>
+        </div>
+    </div>
+</div>
+
+<div class="modal-overlay" id="modalOverlay">
+    <div class="modal-card">
+        <button class="modal-close" id="modalCloseBtn">&times;</button>
+        <div class="modal-title" id="modalTitle">分类详情</div>
+        <div class="modal-kpi" id="modalKpi"></div>
+        <div class="table-wrap" style="background:transparent; padding:0; border:none;">
+            <table class="modal-table" id="modalTable">
+                <thead><tr><th>任务名称</th><th>状态</th><th>进度</th><th>组别</th><th>制作人</th><th>需求提出时间</th><th>需求节点</th></tr></thead>
+                <tbody id="modalTableBody"></tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<script>
+(function() {
+    let allRecords = [];
+    let filteredRecords = [];
+    let selectedMonths = new Set();
+
+    const fileInput = document.getElementById('fileInput');
+    const uploadBtn = document.getElementById('uploadBtn');
+    const fileNameDisplay = document.getElementById('fileNameDisplay');
+    const toast = document.getElementById('toastMessage');
+    const emptyState = document.getElementById('emptyState');
+    const dataView = document.getElementById('dataView');
+    const monthButtonsContainer = document.getElementById('monthButtons');
+    const clearFilterBtn = document.getElementById('clearFilterBtn');
+
+    let barChartInstance = null;
+    let donutInstances = [];
+
+    function showToast(msg, isError = false) {
+        toast.textContent = msg;
+        toast.style.background = isError ? '#f7e4e4' : '#eaf1f8';
+        toast.style.color = isError ? '#a14f4f' : '#1a4a5a';
+    }
+
+    // ========== 核心日期处理 ==========
+
+    function excelSerialToDate(serial) {
+        let days = serial;
+        if (days >= 60) days = days - 1;
+        const baseDate = new Date(1899, 11, 31);
+        baseDate.setDate(baseDate.getDate() + days);
+        return baseDate;
+    }
+
+    function formatDateToStr(date) {
+        if (!date || isNaN(date.getTime())) return null;
+        const y = date.getFullYear();
+        const m = String(date.getMonth() + 1).padStart(2, '0');
+        const d = String(date.getDate()).padStart(2, '0');
+        return `${y}-${m}-${d}`;
+    }
+
+    function safeFormatDate(val) {
+        if (!val) return '-';
+        if (typeof val === 'number' && val > 0 && val < 100000) {
+            const date = excelSerialToDate(val);
+            if (!isNaN(date.getTime()) && date.getFullYear() > 1970 && date.getFullYear() < 2100) {
+                return formatDateToStr(date);
+            }
+        }
+        if (typeof val === 'string') {
+            let str = val.trim();
+            if (!str) return '-';
+            if (/^\d+$/.test(str)) {
+                const num = parseInt(str);
+                if (num > 0 && num < 100000) {
+                    const date = excelSerialToDate(num);
+                    if (!isNaN(date.getTime()) && date.getFullYear() > 1970 && date.getFullYear() < 2100) {
+                        return formatDateToStr(date);
+                    }
+                }
+                return str;
+            }
+            if (/^\d{4}-\d{1,2}-\d{1,2}/.test(str) || /^\d{4}\/\d{1,2}\/\d{1,2}/.test(str)) {
+                return str;
+            }
+            const d = new Date(str);
+            if (!isNaN(d.getTime()) && d.getFullYear() > 1970 && d.getFullYear() < 2100) {
+                return formatDateToStr(d);
+            }
+            return str;
+        }
+        if (val instanceof Date) {
+            if (!isNaN(val.getTime()) && val.getFullYear() > 1970 && val.getFullYear() < 2100) {
+                return formatDateToStr(val);
+            }
+        }
+        return String(val);
+    }
+
+    function parseDate(val) {
+        if (!val) return null;
+        if (typeof val === 'number' && val > 0 && val < 100000) {
+            const date = excelSerialToDate(val);
+            if (!isNaN(date.getTime()) && date.getFullYear() > 1970 && date.getFullYear() < 2100) {
+                return date;
+            }
+            return null;
+        }
+        if (typeof val === 'string') {
+            let str = val.trim();
+            if (!str) return null;
+            if (/^\d+$/.test(str)) {
+                const num = parseInt(str);
+                if (num > 0 && num < 100000) {
+                    const date = excelSerialToDate(num);
+                    if (!isNaN(date.getTime()) && date.getFullYear() > 1970 && date.getFullYear() < 2100) {
+                        return date;
+                    }
+                }
+                return null;
+            }
+            let d = new Date(str);
+            if (!isNaN(d.getTime()) && d.getFullYear() > 1970 && d.getFullYear() < 2100) {
+                return d;
+            }
+            let cleaned = str.replace(/\//g, '-');
+            d = new Date(cleaned);
+            if (!isNaN(d.getTime()) && d.getFullYear() > 1970 && d.getFullYear() < 2100) {
+                return d;
+            }
+            let parts = str.match(/(\d{4})[-/](\d{1,2})[-/](\d{1,2})/);
+            if (parts) {
+                let year = parseInt(parts[1]);
+                let month = parseInt(parts[2]) - 1;
+                let day = parseInt(parts[3]);
+                d = new Date(year, month, day);
+                if (!isNaN(d.getTime()) && d.getFullYear() > 1970 && d.getFullYear() < 2100) {
+                    return d;
+                }
+            }
+            return null;
+        }
+        if (val instanceof Date) {
+            if (!isNaN(val.getTime()) && val.getFullYear() > 1970 && val.getFullYear() < 2100) {
+                return val;
+            }
+        }
+        return null;
+    }
+
+    function getMonthFromNode(nodeVal) {
+        const d = parseDate(nodeVal);
+        if (!d) return null;
+        return d.getMonth() + 1;
+    }
+
+    function isOverdue(record) {
+        if (!record['需求节点']) return false;
+        const status = (record['状态'] || '').trim();
+        if (status === '已完成') return false;
+        const nodeDate = parseDate(record['需求节点']);
+        if (!nodeDate) return false;
+        const today = new Date();
+        today.setHours(0,0,0,0);
+        return nodeDate < today;
+    }
+
+    // ========== 数据清洗 ==========
+    function cleanRecords(records) {
+        const filtered = records.filter(r => {
+            const producer = (r['制作人'] || '').trim();
+            return producer !== '';
+        });
+
+        filtered.forEach(r => {
+            let p = parseFloat(r['进度']);
+            const status = (r['状态'] || '').trim();
+
+            if (status === '已完成') {
+                p = 100;
+            }
+
+            if (isNaN(p) || p === '') {
+                if (status === '已完成') p = 100;
+                else if (status === '未开始') p = 0;
+                else if (status === '进行中') p = 50;
+                else p = 0;
+            }
+
+            if (p === 100) r['状态'] = '已完成';
+            r['进度'] = p;
+            if (!r['状态']) r['状态'] = '未开始';
+        });
+
+        return filtered;
+    }
+
+    // ========== 核心分类逻辑 ==========
+
+    function chineseToNumber(chinese) {
+        const map = { '一': 1, '二': 2, '三': 3, '四': 4, '五': 5 };
+        return map[chinese] || null;
+    }
+
+    function extractStar(name) {
+        let match = name.match(/(\d)星/);
+        if (match) return parseInt(match[1]);
+        match = name.match(/([一二三四五])星/);
+        if (match) return chineseToNumber(match[1]);
+        return null;
+    }
+
+    function classifyTask(record) {
+        let rawName = (record['任务名称'] || '').trim();
+        const group = (record['组别'] || '').trim();
+
+        let name = rawName.split(/[（【]/)[0].trim();
+        if (!name) name = rawName;
+
+        if (name.includes('NPC')) return 'NPC角色';
+        if (group === '场景') return '场景';
+
+        const star = extractStar(name);
+        if (star === null) return '其他';
+
+        if (name.includes('时装')) {
+            return `${star}星时装`;
+        }
+        if (name.includes('花瓶')) {
+            return `${star}星花瓶`;
+        }
+        if (name.includes('花朵') || name.includes('花')) {
+            return `${star}星花朵`;
+        }
+        return `${star}星时装`;
+    }
+
+    // ========== 分类排序 ==========
+    const categoryOrder = [
+        '1星花瓶', '2星花瓶', '3星花瓶', '4星花瓶', '5星花瓶',
+        '1星花朵', '2星花朵', '3星花朵', '4星花朵', '5星花朵',
+        '1星时装', '2星时装', '3星时装', '4星时装', '5星时装',
+        'NPC角色', '场景', '其他'
+    ];
+
+    function getCategoryRank(cat) {
+        const idx = categoryOrder.indexOf(cat);
+        return idx === -1 ? 999 : idx;
+    }
+
+    function statusClass(status) {
+        const s = (status || '').trim();
+        if (s === '已完成') return 'status-done';
+        if (s === '进行中') return 'status-doing';
+        if (s === '未开始') return 'status-notstart';
+        return '';
+    }
+
+    // ========== 月份筛选 ==========
+    function applyMonthFilter() {
+        if (!allRecords || allRecords.length === 0) {
+            filteredRecords = [];
+            renderDashboard([]);
+            return;
+        }
+        if (selectedMonths.size === 0) {
+            filteredRecords = [...allRecords];
+            renderDashboard(filteredRecords);
+            return;
+        }
+        filteredRecords = allRecords.filter(r => {
+            const nodeVal = r['需求节点'];
+            if (!nodeVal) return false;
+            const month = getMonthFromNode(nodeVal);
+            if (month === null) return false;
+            return selectedMonths.has(month);
+        });
+        renderDashboard(filteredRecords);
+    }
+
+    function updateMonthButtons() {
+        const btns = monthButtonsContainer.querySelectorAll('.month-btn');
+        btns.forEach(btn => {
+            const month = parseInt(btn.dataset.month);
+            if (selectedMonths.has(month)) {
+                btn.classList.add('active');
+            } else {
+                btn.classList.remove('active');
+            }
+        });
+    }
+
+    function initMonthButtons() {
+        monthButtonsContainer.innerHTML = '';
+        for (let i = 1; i <= 12; i++) {
+            const btn = document.createElement('button');
+            btn.className = 'month-btn';
+            btn.dataset.month = i;
+            btn.textContent = `${i}月`;
+            btn.addEventListener('click', function(e) {
+                e.stopPropagation();
+                const m = parseInt(this.dataset.month);
+                if (selectedMonths.has(m)) {
+                    selectedMonths.delete(m);
+                } else {
+                    selectedMonths.add(m);
+                }
+                updateMonthButtons();
+                applyMonthFilter();
+            });
+            monthButtonsContainer.appendChild(btn);
+        }
+        clearFilterBtn.addEventListener('click', function() {
+            selectedMonths.clear();
+            updateMonthButtons();
+            applyMonthFilter();
+        });
+    }
+
+    // ========== 渲染看板 ==========
+    function renderDashboard(records) {
+        if (!records || records.length === 0) {
+            emptyState.classList.remove('hidden');
+            dataView.classList.add('hidden');
+            return;
+        }
+        emptyState.classList.add('hidden');
+        dataView.classList.remove('hidden');
+
+        const total = records.length;
+        const done = records.filter(r => (r['状态']||'').trim() === '已完成').length;
+        const doing = records.filter(r => (r['状态']||'').trim() === '进行中').length;
+        const notStart = records.filter(r => (r['状态']||'').trim() === '未开始').length;
+        const rate = total ? Math.round((done/total)*100) : 0;
+        document.getElementById('kpiContainer').innerHTML = `
+            <div class="kpi-card"><div class="num">${total}</div><div class="label">总任务数</div></div>
+            <div class="kpi-card"><div class="num">${done}</div><div class="label">已完成</div></div>
+            <div class="kpi-card"><div class="num">${rate}%</div><div class="label">完成率</div></div>
+            <div class="kpi-card"><div class="num">${doing}</div><div class="label">进行中</div></div>
+            <div class="kpi-card"><div class="num">${notStart}</div><div class="label">未开始</div></div>
+        `;
+
+        const filtered = records.filter(r => {
+            const g = (r['组别'] || '').trim();
+            return g === '常规Q版' || g === '场景';
+        });
+
+        const catMap = new Map();
+        filtered.forEach(r => {
+            const cat = classifyTask(r);
+            if (!catMap.has(cat)) catMap.set(cat, []);
+            catMap.get(cat).push(r);
+        });
+
+        const sortedCats = Array.from(catMap.keys()).sort((a, b) => {
+            return getCategoryRank(a) - getCategoryRank(b);
+        });
+
+        let tableHtml = `<table>
+            <thead><tr><th>分类</th><th>总任务数</th><th>已完成</th><th>未开始</th><th>进行中</th><th>完成率</th></tr></thead><tbody>`;
+        let totalAll = 0, doneAll = 0, notAll = 0, doingAll = 0;
+
+        for (let cat of sortedCats) {
+            const items = catMap.get(cat);
+            const cnt = items.length;
+            const d = items.filter(r => (r['状态']||'').trim() === '已完成').length;
+            const n = items.filter(r => (r['状态']||'').trim() === '未开始').length;
+            const ing = items.filter(r => (r['状态']||'').trim() === '进行中').length;
+            const rateCat = cnt ? Math.round((d/cnt)*100) : 0;
+            totalAll += cnt; doneAll += d; notAll += n; doingAll += ing;
+            const greenClass = (rateCat === 100 && cnt>0) ? 'green-100' : '';
+            tableHtml += `<tr>
+                <td><span class="clickable-category" data-category="${cat}">${cat}</span></td>
+                <td>${cnt}</td>
+                <td>${d}</td>
+                <td>${n}</td>
+                <td>${ing}</td>
+                <td><span class="${greenClass}">${rateCat}%</span></td>
+            </tr>`;
+        }
+        const totalRate = totalAll ? Math.round((doneAll/totalAll)*100) : 0;
+        tableHtml += `<tr style="font-weight:500; background:#f0f5fa;">
+            <td>全部任务合计</td><td>${totalAll}</td><td>${doneAll}</td><td>${notAll}</td><td>${doingAll}</td><td>${totalRate}%</td>
+        </tr>`;
+        tableHtml += `</tbody></table>`;
+        document.getElementById('categoryTableWrap').innerHTML = tableHtml;
+
+        document.querySelectorAll('.clickable-category').forEach(el => {
+            el.addEventListener('click', function(e) {
+                const cat = this.dataset.category;
+                openModal(cat, filtered);
+            });
+        });
+
+        renderDonuts(records);
+        renderBarChart(records);
+    }
+
+    function renderDonuts(records) {
+        const groups = ['全部任务', '常规Q版', '动作', '特效'];
+        const container = document.getElementById('donutRow');
+        container.innerHTML = '';
+        donutInstances.forEach(ch => ch.destroy());
+        donutInstances = [];
+
+        groups.forEach((label, idx) => {
+            let data;
+            if (idx === 0) data = records;
+            else data = records.filter(r => (r['组别']||'').trim() === label);
+            const div = document.createElement('div');
+            div.className = 'chart-box';
+            const canvas = document.createElement('canvas');
+            canvas.id = `donut-${idx}`;
+            div.appendChild(canvas);
+            const lbl = document.createElement('div');
+            lbl.className = 'chart-label';
+            lbl.textContent = data.length ? label : `${label} (暂无数据)`;
+            div.appendChild(lbl);
+            container.appendChild(div);
+
+            const done = data.filter(r => (r['状态']||'').trim() === '已完成').length;
+            const doing = data.filter(r => (r['状态']||'').trim() === '进行中').length;
+            const notStart = data.filter(r => (r['状态']||'').trim() === '未开始').length;
+            const ctx = canvas.getContext('2d');
+            const chart = new Chart(ctx, {
+                type: 'doughnut',
+                data: {
+                    labels: ['已完成', '未开始', '进行中'],
+                    datasets: [{
+                        data: [done, notStart, doing],
+                        backgroundColor: ['#7BA3A8', '#D4A5A5', '#B5B8A3'],
+                        borderWidth: 0,
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: true,
+                    plugins: { legend: { display: false } },
+                    cutout: '65%',
+                }
+            });
+            donutInstances.push(chart);
+        });
+    }
+
+    function renderBarChart(records) {
+        const groups = [...new Set(records.map(r => (r['组别']||'').trim()).filter(Boolean))].sort();
+        const doneData = groups.map(g => records.filter(r => (r['组别']||'').trim() === g && (r['状态']||'').trim() === '已完成').length);
+        const notData = groups.map(g => records.filter(r => (r['组别']||'').trim() === g && (r['状态']||'').trim() === '未开始').length);
+        const doingData = groups.map(g => records.filter(r => (r['组别']||'').trim() === g && (r['状态']||'').trim() === '进行中').length);
+
+        const ctx = document.getElementById('barChart').getContext('2d');
+        if (barChartInstance) barChartInstance.destroy();
+        barChartInstance = new Chart(ctx, {
+            type: 'bar',
+            data: {
+                labels: groups,
+                datasets: [
+                    { label: '已完成', data: doneData, backgroundColor: '#7BA3A8' },
+                    { label: '未开始', data: notData, backgroundColor: '#D4A5A5' },
+                    { label: '进行中', data: doingData, backgroundColor: '#B5B8A3' },
+                ]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: true,
+                plugins: { legend: { position: 'top', labels: { boxWidth: 12 } } },
+                scales: { y: { beginAtZero: true, stacked: false } }
+            }
+        });
+    }
+
+    // ========== 弹窗 ==========
+    function openModal(category, filteredRecords) {
+        let items = filteredRecords.filter(r => classifyTask(r) === category);
+        if (!items.length) return;
+
+        items.sort((a, b) => {
+            const statusA = (a['状态'] || '').trim();
+            const statusB = (b['状态'] || '').trim();
+            const aDone = statusA === '已完成' ? 1 : 0;
+            const bDone = statusB === '已完成' ? 1 : 0;
+            return aDone - bDone;
+        });
+
+        document.getElementById('modalTitle').textContent = `🌱 ${category}`;
+
+        const total = items.length;
+        const done = items.filter(r => (r['状态']||'').trim() === '已完成').length;
+        const notStart = items.filter(r => (r['状态']||'').trim() === '未开始').length;
+        const doing = items.filter(r => (r['状态']||'').trim() === '进行中').length;
+        const overdue = items.filter(r => isOverdue(r)).length;
+        const rate = total ? Math.round((done/total)*100) : 0;
+        document.getElementById('modalKpi').innerHTML = `
+            <span>总 <b>${total}</b></span>
+            <span>✅ 已完成 <b>${done}</b></span>
+            <span>⏳ 未开始 <b>${notStart}</b></span>
+            <span>🔄 进行中 <b>${doing}</b></span>
+            <span>⛔ 已逾期 <b>${overdue}</b></span>
+            <span>完成率 <b>${rate}%</b></span>
+        `;
+
+        const tbody = document.getElementById('modalTableBody');
+        tbody.innerHTML = '';
+        items.forEach(r => {
+            const tr = document.createElement('tr');
+            const status = (r['状态']||'').trim();
+            const node = r['需求节点'] || '-';
+            const overdueFlag = isOverdue(r);
+            const producer = r['制作人'] || '-';
+            tr.innerHTML = `
+                <td>${r['任务名称'] || '-'}</td>
+                <td class="${statusClass(status)}">${status}</td>
+                <td>${r['进度'] ?? '-'}%</td>
+                <td>${r['组别'] || '-'}</td>
+                <td>${producer}</td>
+                <td>${safeFormatDate(r['需求提出时间'])}</td>
+                <td class="${overdueFlag ? 'overdue' : ''}">${safeFormatDate(node)}</td>
+            `;
+            tbody.appendChild(tr);
+        });
+
+        document.getElementById('modalOverlay').classList.add('active');
+    }
+
+    function closeModal() {
+        document.getElementById('modalOverlay').classList.remove('active');
+    }
+
+    // ========== 文件处理 ==========
+    function handleFile(file) {
+        const reader = new FileReader();
+        const ext = file.name.split('.').pop().toLowerCase();
+        if (!['xlsx','xls','csv'].includes(ext)) {
+            showToast('请上传 .xlsx .xls 或 .csv 格式的文件', true);
+            return;
+        }
+
+        reader.onload = function(e) {
+            try {
+                let data;
+                if (ext === 'csv') {
+                    const text = e.target.result;
+                    data = XLSX.read(text, { type: 'string' });
+                } else {
+                    const binary = e.target.result;
+                    data = XLSX.read(binary, { type: 'array' });
+                }
+                const firstSheet = data.Sheets[data.SheetNames[0]];
+                const json = XLSX.utils.sheet_to_json(firstSheet, { defval: '' });
+                if (!json || json.length === 0) {
+                    showToast('文件解析为空', true);
+                    return;
+                }
+
+                let projectRecords = json;
+                if (json[0].hasOwnProperty('项目名称')) {
+                    projectRecords = json.filter(r => {
+                        const name = (r['项目名称'] || '').trim();
+                        return name.includes('花园世界');
+                    });
+                    if (projectRecords.length === 0) {
+                        showToast('未找到项目名称包含"花园世界"的数据', true);
+                        return;
+                    }
+                } else {
+                    showToast('未检测到"项目名称"字段，默认使用全部记录', false);
+                }
+
+                const cleaned = cleanRecords(projectRecords);
+                allRecords = cleaned;
+                selectedMonths.clear();
+                updateMonthButtons();
+
+                fileNameDisplay.textContent = file.name;
+                const filteredCount = projectRecords.length - cleaned.length;
+                const msg = filteredCount > 0 
+                    ? `✅ 加载成功，共 ${cleaned.length} 条记录（已过滤 ${filteredCount} 条无制作人的任务）`
+                    : `✅ 加载成功，共 ${cleaned.length} 条记录`;
+                showToast(msg);
+                applyMonthFilter();
+            } catch(err) {
+                console.error(err);
+                showToast('解析失败: ' + err.message, true);
+            }
+        };
+        if (ext === 'csv') reader.readAsText(file);
+        else reader.readAsArrayBuffer(file);
+    }
+
+    // ========== 事件绑定 ==========
+    uploadBtn.addEventListener('click', () => fileInput.click());
+    fileInput.addEventListener('change', function(e) {
+        if (this.files && this.files.length > 0) {
+            handleFile(this.files[0]);
+        }
+        this.value = '';
+    });
+
+    document.getElementById('modalCloseBtn').addEventListener('click', closeModal);
+    document.getElementById('modalOverlay').addEventListener('click', function(e) {
+        if (e.target === this) closeModal();
+    });
+    document.addEventListener('keydown', function(e) {
+        if (e.key === 'Escape') closeModal();
+    });
+
+    initMonthButtons();
+    showToast('请上传数据文件（匹配"花园世界"）');
+})();
+</script>
+</body>
+</html>
