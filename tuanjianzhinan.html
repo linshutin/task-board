@@ -1,0 +1,318 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>团建执行简易清单 · 最终版</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        body {
+            background: #f5f7fa;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+            font-family: 'Segoe UI', Roboto, system-ui, -apple-system, sans-serif;
+            padding: 24px 16px;
+        }
+        .card {
+            max-width: 820px;
+            width: 100%;
+            background: white;
+            border-radius: 28px;
+            box-shadow: 0 20px 40px -12px rgba(0,0,0,0.15);
+            padding: 36px 40px 44px;
+        }
+        @media (max-width: 500px) {
+            .card {
+                padding: 24px 18px 30px;
+            }
+        }
+        h1 {
+            font-size: 26px;
+            font-weight: 600;
+            color: #0b1e33;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            border-bottom: 3px solid #eef2f6;
+            padding-bottom: 16px;
+            margin-bottom: 6px;
+        }
+        .badge {
+            background: #d0e2ff;
+            color: #1a4c8a;
+            font-size: 14px;
+            font-weight: 500;
+            padding: 0 14px;
+            border-radius: 40px;
+            line-height: 28px;
+            margin-left: 10px;
+        }
+        .sub {
+            color: #4a5b6e;
+            margin-top: -6px;
+            margin-bottom: 24px;
+            font-size: 15px;
+            display: flex;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            border-bottom: 1px dashed #dce2ea;
+            padding-bottom: 14px;
+        }
+        .checklist {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+        .phase {
+            background: #f8faff;
+            border-radius: 18px;
+            padding: 16px 20px 14px 20px;
+            border-left: 6px solid #2b6ed7;
+            box-shadow: 0 2px 6px rgba(0,20,50,0.02);
+            margin-top: 6px;
+        }
+        .phase-title {
+            font-weight: 600;
+            font-size: 16px;
+            color: #1a3b62;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 10px;
+        }
+        .phase-title span {
+            background: #dce6f5;
+            border-radius: 40px;
+            font-size: 13px;
+            padding: 0 14px;
+            line-height: 26px;
+            color: #1a3b62;
+            font-weight: 500;
+        }
+        .task-item {
+            display: flex;
+            align-items: flex-start;
+            gap: 12px;
+            padding: 6px 0 6px 4px;
+            font-size: 15px;
+            line-height: 1.6;
+            color: #1f2a3c;
+            border-bottom: 1px solid #f0f3f8;
+        }
+        .task-item:last-child {
+            border-bottom: 0;
+        }
+        .task-item .num {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            background: #eef3fc;
+            color: #1f4880;
+            font-weight: 600;
+            font-size: 13px;
+            min-width: 22px;
+            height: 22px;
+            border-radius: 30px;
+            padding: 0 6px;
+            flex-shrink: 0;
+            margin-top: 2px;
+        }
+        .task-item .content {
+            flex: 1;
+        }
+        .task-item .highlight {
+            background: #fef4d9;
+            padding: 0 6px;
+            border-radius: 6px;
+            font-weight: 500;
+            color: #8a6200;
+        }
+        .task-item .reminder-box {
+            margin-top: 4px;
+            background: #eaf3ff;
+            padding: 10px 14px;
+            border-radius: 12px;
+            font-size: 14px;
+            line-height: 1.8;
+            color: #1a3b62;
+            border-left: 4px solid #2b6ed7;
+        }
+        .task-item .reminder-box strong {
+            color: #0b2a4a;
+        }
+        .guide-box {
+            margin-top: 6px;
+            background: #f2f6fe;
+            padding: 12px 14px;
+            border-radius: 14px;
+            font-size: 14px;
+            line-height: 1.8;
+            color: #1b2d44;
+        }
+        .guide-box span {
+            display: block;
+        }
+        .footer-note {
+            margin-top: 14px;
+            font-size: 14px;
+            background: #eef3fa;
+            padding: 10px 16px;
+            border-radius: 40px;
+            color: #1d3a5c;
+        }
+        @media print {
+            body { background: white; padding: 0.2in; }
+            .card { box-shadow: none; border: 1px solid #ddd; border-radius: 12px; padding: 24px; }
+            .badge { background: #d0e2ff; }
+        }
+    </style>
+</head>
+<body>
+<div class="card">
+    <h1>
+        📋 团建执行简易清单
+        <span class="badge">最终版</span>
+    </h1>
+    <div class="sub">
+        <span>📅 按时间轴执行 · 打勾即完成</span>
+        <span>🖨️ 可直接打印</span>
+    </div>
+
+    <div class="checklist">
+
+        <!-- 提前3-5天 -->
+        <div class="phase">
+            <div class="phase-title">
+                ⏳ 提前 3～5 天
+                <span>准备 & 确认</span>
+            </div>
+            <div class="task-item">
+                <span class="num">1</span>
+                <span class="content"><strong>小群定好时间地点</strong> · 核心成员确认</span>
+            </div>
+            <div class="task-item">
+                <span class="num">2</span>
+                <span class="content">📞 提前联系商家确认：<span class="highlight">当天能开发票</span></span>
+            </div>
+            <div class="task-item">
+                <span class="num">3</span>
+                <span class="content">📢 大群发通知：团建时间+地点，<span class="highlight">去不了今天18:00前私聊我</span></span>
+            </div>
+            <div class="task-item">
+                <span class="num">4</span>
+                <span class="content">📋 联系商家 <span class="highlight">帮忙打印名单</span></span>
+            </div>
+            <div class="task-item">
+                <span class="num">5</span>
+                <span class="content">🗣️ 告诉高老师团建的项目和时间，<span class="highlight">问他要不要去</span></span>
+            </div>
+            <div class="task-item">
+                <span class="num">6</span>
+                <span class="content">💰 把团建预算表给高老师看，<span class="highlight">找高老师拿钱</span></span>
+            </div>
+        </div>
+
+        <!-- 提前2天 -->
+        <div class="phase">
+            <div class="phase-title">
+                📋 提前 2 天
+                <span>发布流程指南</span>
+            </div>
+            <div class="task-item">
+                <span class="num">7</span>
+                <div class="content">
+                    <strong>大群发【团建全流程指南】</strong>：
+                    <div class="guide-box">
+                        <span>🚗 <strong>交通（抵达前）</strong>：4人一车打车前往，1人先垫付，发票统一发我报销。</span>
+                        <span>📸 <strong>集合（抵达后）</strong>：所有人到齐等候，先拍大合影。</span>
+                        <span>💆 <strong>按摩（分批进行）</strong>：因技师/床位有限，不能同时按，请各位组员自觉分批去排队，其余人先吃饭或打麻将。</span>
+                        <span>🍽️ <strong>午餐</strong>：自助餐供应至14:00。</span>
+                        <span>🀄 <strong>麻将（13:30-17:30）</strong>：楼下5个包间开放，想打的自组局，先到先得。</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 当天早上 -->
+        <div class="phase">
+            <div class="phase-title">
+                🌅 当天早上（11:30）
+                <span>最后提醒</span>
+            </div>
+            <div class="task-item">
+                <span class="num">8</span>
+                <div class="content">
+                    <strong>📱 大群提醒：</strong>
+                    <div class="reminder-box">
+                        <strong>@所有人</strong> 提醒一下：<br>
+                        • 今天12:00先打卡，打卡完后即刻出发；<br>
+                        • 统一打网约车，请勿打出租车；<br>
+                        • 到达后先到前台签字；<br>
+                        • 人齐后统一拍合影。
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 当天现场 -->
+        <div class="phase">
+            <div class="phase-title">
+                🏢 当天现场
+                <span>执行 & 收尾</span>
+            </div>
+            <div class="task-item">
+                <span class="num">9</span>
+                <span class="content">⏰ 提醒商家 <span class="highlight">备好名单</span></span>
+            </div>
+            <div class="task-item">
+                <span class="num">10</span>
+                <span class="content">✍️ 引导 <span class="highlight">先签字再入场</span></span>
+            </div>
+            <div class="task-item">
+                <span class="num">11</span>
+                <span class="content">👥 人齐了 → <span class="highlight">立刻拍大合影</span></span>
+            </div>
+            <div class="task-item">
+                <span class="num">12</span>
+                <span class="content">💳 找空档 <span class="highlight">统一付钱</span>，拿发票</span>
+            </div>
+            <div class="task-item">
+                <span class="num">13</span>
+                <span class="content">📸 <span class="highlight">现场照拍3张</span>（活动/聚餐/合影各1张，留档用）</span>
+            </div>
+        </div>
+
+        <!-- 次日 -->
+        <div class="phase">
+            <div class="phase-title">
+                📎 次日
+                <span>报销归档</span>
+            </div>
+            <div class="task-item">
+                <span class="num">14</span>
+                <span class="content">📤 群里收集车票：<span class="highlight">报销单 + 行程单一起发</span></span>
+            </div>
+            <div class="task-item">
+                <span class="num">15</span>
+                <span class="content">📎 <span class="highlight">发票 + 表格 + 照片</span> → 给蓝丹妮提交报销</span>
+            </div>
+            <div class="task-item">
+                <span class="num">16</span>
+                <span class="content">🧾 <span class="highlight">核对完金额，给高老师汇报 + 返钱</span></span>
+            </div>
+        </div>
+
+        <div class="footer-note">
+            ✅ 完成一项勾一项 · 建议打印随身携带
+        </div>
+    </div>
+</div>
+</body>
+</html>
